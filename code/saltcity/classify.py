@@ -25,6 +25,7 @@ Keep your cut-offs in named constants at the top of this file, like these, so
 they are easy to find and change.
 """
 
+
 import numpy as np
 import pandas as pd
 
@@ -39,6 +40,9 @@ from .settings import (  # noqa: F401  (OTHER: the baseline never uses it — ye
 WORK_STARTS_BY = 10.0     # hour: weekday visits before this are the commute in
 WORK_ENDS_BY = 15.5       # hour: weekday visits before this are during work
 EVENING_ENDS_BY = 19.5    # hour: weekday visits before this are the commute home
+ON_THE_WAY_KM = 2.0
+FAR_FROM_HOME_KM = 2.0
+FAR_FROM_WORK_KM = 2.0
 
 
 def classify_visits(visits: pd.DataFrame) -> pd.DataFrame:
@@ -53,13 +57,20 @@ def classify_visits(visits: pd.DataFrame) -> pd.DataFrame:
     result = visits.copy()
     weekday = result["weekday"]
     hour = result["hour"]
+    off_route = ~(result["detour"] < ON_THE_WAY_KM)
+    far_from_home = result["d_home"] >= FAR_FROM_HOME_KM
+    far_from_work = result["d_work"] >= FAR_FROM_WORK_KM
     result["reason"] = np.select(
         [
+            weekday & (hour < WORK_STARTS_BY) & off_route,
             weekday & (hour < WORK_STARTS_BY),
+            weekday & (hour < WORK_ENDS_BY) & far_from_work,
             weekday & (hour < WORK_ENDS_BY),
+            weekday & (hour < EVENING_ENDS_BY) & off_route,
             weekday & (hour < EVENING_ENDS_BY),
+            ~weekday & far_from_home,
         ],
-        [ON_THE_WAY_TO_WORK, DURING_WORK, ON_THE_WAY_HOME],
+        [NEAR_HOME, ON_THE_WAY_TO_WORK, OTHER, DURING_WORK, NEAR_HOME, ON_THE_WAY_HOME, OTHER],
         default=NEAR_HOME,
     )
     return result
