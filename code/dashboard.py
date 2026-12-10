@@ -75,7 +75,28 @@ if busy.open:
 #       with st.pyplot (and close).
 if why.open:
     with why:
-        # TODO: steps 4a-4d
+        choice = st.selectbox("Shop", ["All shops"] + our_shops, key="why_shop")
+        shop = None if choice == "All shops" else choice
+        shown = visits if shop is None else visits[visits["shop"] == shop]
+
+        counts = shown["reason"].value_counts().reindex(REASONS, fill_value=0)
+        columns = st.columns(len(REASONS))
+        for column, reason in zip(columns, REASONS):
+            column.metric(reason, int(counts[reason]))
+
+        fig = make_heatmap(reason_table(visits, shop),
+                           f"Visits by reason and hour: {choice}")
+        st.pyplot(fig)
+        close(fig)
+
+        left, right = st.columns(2)
+        with left:
+            trend = make_trend(monthly_sales(shown, "reason"), "reason", "orders")
+            st.plotly_chart(trend)
+        with right:
+            fig = make_violin(shown, "reason")
+            st.pyplot(fig)
+            close(fig)
         st.info("Why they come: your tab goes here.")
 
 # 5. WHERE WE ARE  (provided)
@@ -96,5 +117,26 @@ if where.open:
 #    d. st.dataframe of the top 10 scores (hide_index=True).
 if next_shop.open:
     with next_shop:
-        # TODO: steps 6a-6d
+        members = members_by_zip(customers)
+        demand = demand_by_zip(visits)
+        scores = site_scores(demand, zips, shops)
+
+        left, right = st.columns(2)
+        with left:
+            live = make_choropleth(zips, members, "members",
+                                   "Where members live", shops)
+            st.plotly_chart(live)
+        with right:
+            buy = make_choropleth(zips, demand, "visits",
+                                  "Where members are when they buy", shops)
+            st.plotly_chart(buy)
+
+        st.plotly_chart(make_choropleth(zips, scores, "score",
+                                        "Site score", shops))
+
+        winner = scores.iloc[0]
+        st.success(f"Open shop #4 in ZIP {winner['zip']}: it anchors "
+                   f"{winner['visits']} visits and is {winner['ours_km']} km "
+                   f"from the nearest Salt City shop.")
+        st.dataframe(scores.head(10), hide_index=True)
         st.info("Where to open next: your tab goes here.")

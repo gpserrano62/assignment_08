@@ -70,7 +70,16 @@ def classify_visits(visits: pd.DataFrame) -> pd.DataFrame:
             weekday & (hour < EVENING_ENDS_BY),
             ~weekday & far_from_home,
         ],
-        [NEAR_HOME, ON_THE_WAY_TO_WORK, OTHER, DURING_WORK, NEAR_HOME, ON_THE_WAY_HOME, OTHER],
+        [
+            NEAR_HOME,
+            ON_THE_WAY_TO_WORK,
+            OTHER,
+            DURING_WORK,
+            NEAR_HOME,
+            ON_THE_WAY_HOME,
+            OTHER,
+        ],
         default=NEAR_HOME,
+
     )
     return result
